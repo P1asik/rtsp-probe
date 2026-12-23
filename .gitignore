@@ -1,0 +1,32 @@
+# Runtime and local configuration
+.rtsp_probe.pid
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+*.key
+*.pem
+*.pfx
+*.log
+reports/
+snapshots/
+*.txt
+*.jpg
+*.png
+*.pcap*
+
+# Portable dependencies and build output
+python/
+runtime/
+bin/
+*.exe
+*.dll
+*.zip
+.build/
+dist/
+
+# Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
