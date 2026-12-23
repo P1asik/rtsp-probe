@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="162" viewBox="0 0 512 162"><title>Plasik</title>
+<rect x="0" y="0" width="512" height="162" fill="none" stroke="none" stroke-width="1"/>
+<g transform="translate(15 25.91803278688525) scale(2.622950819672131) ">
+<path d="M3 42V3H23L30 10V19L23 26H4" fill="none" stroke="#143958" stroke-width="5.5"/>
+<path d="M41 0V34L46 39H51" fill="none" stroke="#143958" stroke-width="5.5"/>
+<path d="M58 13H76L81 18V39H62L58 35V30L62 26H81" fill="none" stroke="#143958" stroke-width="5.5"/>
+<path d="M116 13H97L93 17V22L97 26H112L116 30V35L112 39H92" fill="none" stroke="#143958" stroke-width="5.5"/>
+<path d="M129 10V42" fill="none" stroke="#143958" stroke-width="5.5"/>
+<path d="M143 0V42M143 28H153L171 11M154 27L169 39H179" fill="none" stroke="#143958" stroke-width="5.5"/>
+<circle cx="129" cy="2" r="3.5" fill="#009078"/>
+<circle cx="179" cy="39" r="4.5" fill="#009078"/>
+</g></svg>

@@ -13,6 +13,7 @@ snapshots/
 *.txt
 *.jpg
 *.png
+!assets/overview.png
 *.pcap*
 
 # Portable dependencies and build output
