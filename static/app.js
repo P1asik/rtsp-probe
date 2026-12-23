@@ -62,7 +62,11 @@ const STATUS_LABELS = {
 
 const PORT_PROFILES = {
   camera: { title: "Камера", ports: [554, 8554, 80, 443], note: "RTSP + web-интерфейс камеры" },
-  panel: { title: "Домофонная панель", ports: [80, 443, 554, 5060, 8080], note: "HTTP/HTTPS, RTSP, SIP" },
+  panel: {
+    title: "Домофонная панель",
+    ports: [80, 443, 554, 5060, 8080],
+    note: "HTTP/HTTPS, RTSP, SIP",
+  },
   api: { title: "API / HTTP", ports: [80, 443, 8080, 8443], note: "web/API доступность" },
   rtsp: { title: "RTSP", ports: [554, 8554, 10554], note: "только потоковые порты" },
   sip: { title: "SIP", ports: [5060, 5061], note: "TCP 5060 и 5061. Без регистрации и звонка" },
@@ -100,7 +104,7 @@ async function checkHealth() {
   try {
     const response = await fetch("/api/health");
     const data = await response.json();
-    const ready = Boolean(data.ffprobe_path && data.ffmpeg_path);
+    const ready = Boolean(data.ffprobe_available && data.ffmpeg_available);
     healthBadge.textContent = ready ? "Готово к проверке" : "Нужны FFmpeg / ffprobe";
     healthBadge.classList.toggle("bad", !ready);
   } catch (error) {
@@ -116,12 +120,13 @@ function openTargetDialog(mode) {
 
   if (mode === "rtsp") {
     dialogTitle.textContent = "Добавить RTSP-поток";
-    dialogHint.textContent = "Вставь RTSP-ссылку. Можно несколько строк, каждая станет отдельной карточкой.";
+    dialogHint.textContent =
+      "Вставь RTSP-ссылку. Можно несколько строк, каждая станет отдельной карточкой.";
     targetValueLabel.textContent = "RTSP-ссылка";
     targetValueInput.placeholder = "rtsp://192.0.2.10:554/stream1";
   } else {
     dialogTitle.textContent = "Добавить цель для ping/портов";
-    dialogHint.textContent = "Вставь IP, домен, URL, RTSP-ссылку. Можно несколько строк.";
+    dialogHint.textContent = "Вставь IP, домен или ссылку. Можно несколько строк.";
     targetValueLabel.textContent = "IP / домен / URL";
     targetValueInput.placeholder = "192.0.2.10\n192.0.2.11:554\nrtsp://192.0.2.12:554/stream1";
   }
@@ -142,7 +147,10 @@ function addTargetsFromDialog() {
     return;
   }
 
-  if (dialogMode === "rtsp" && values.some(v => !/^rtsp:\/\//i.test(v) || displayEndpoint(v) === "[скрыто]")) {
+  if (
+    dialogMode === "rtsp" &&
+    values.some((v) => !/^rtsp:\/\//i.test(v) || displayEndpoint(v) === "[скрыто]")
+  ) {
     dialogHint.textContent = "Проверь адрес. Каждая строка должна начинаться с rtsp://";
     targetValueInput.focus();
     return;
@@ -199,7 +207,9 @@ function renderAll() {
   copyReportButton.disabled = !lastResults.length;
   copyAccessReportButton.disabled = !accessTargets.some((target) => target.result || target.route);
   exportReportButton.disabled = !lastResults.length;
-  exportAccessReportButton.disabled = !accessTargets.some((target) => target.result || target.route);
+  exportAccessReportButton.disabled = !accessTargets.some(
+    (target) => target.result || target.route,
+  );
   networkButton.disabled = !accessTargets.length;
 }
 
@@ -209,9 +219,10 @@ function renderQueue(kind) {
   queue.innerHTML = "";
 
   if (!targets.length) {
-    queue.innerHTML = kind === "rtsp"
-      ? `<div class="empty-state">Пока нет потоков. Нажми “Добавить поток”.</div>`
-      : `<div class="empty-state">Пока нет целей. Нажми “Добавить цель”.</div>`;
+    queue.innerHTML =
+      kind === "rtsp"
+        ? `<div class="empty-state">Пока нет потоков. Нажми “Добавить поток”.</div>`
+        : `<div class="empty-state">Пока нет целей. Нажми “Добавить цель”.</div>`;
     return;
   }
 
@@ -221,22 +232,39 @@ function renderQueue(kind) {
 }
 
 function buildTargetCard(kind, target) {
-  const status = target.loading || target.routeLoading || target.snapshotLoading
-    ? "loading"
-    : target.result?.status || target.route?.status || target.snapshot?.status || (target.error ? "fail" : "idle");
+  const status =
+    target.loading || target.routeLoading || target.snapshotLoading
+      ? "loading"
+      : target.result?.status ||
+        target.route?.status ||
+        target.snapshot?.status ||
+        (target.error ? "fail" : "idle");
   const card = document.createElement("article");
   card.className = `target-card ${status}`;
   const actionButtons = [];
-  if (target.result || target.route) actionButtons.push(`<button type="button" class="secondary mini-button copy-target">Скопировать</button>`);
+  if (target.result || target.route)
+    actionButtons.push(
+      `<button type="button" class="secondary mini-button copy-target">Скопировать</button>`,
+    );
   if (kind === "rtsp") {
-    actionButtons.push(`<button type="button" class="secondary mini-button vlc-target">VLC</button>`);
-    actionButtons.push(`<button type="button" class="secondary mini-button snapshot-target">Кадр</button>`);
+    actionButtons.push(
+      `<button type="button" class="secondary mini-button vlc-target">VLC</button>`,
+    );
+    actionButtons.push(
+      `<button type="button" class="secondary mini-button snapshot-target">Кадр</button>`,
+    );
   }
   if (kind === "access") {
-    actionButtons.push(`<button type="button" class="secondary mini-button route-target">Маршрут</button>`);
-    actionButtons.push(`<button type="button" class="secondary mini-button cmd-target">CMD</button>`);
+    actionButtons.push(
+      `<button type="button" class="secondary mini-button route-target">Маршрут</button>`,
+    );
+    actionButtons.push(
+      `<button type="button" class="secondary mini-button cmd-target">CMD</button>`,
+    );
   }
-  actionButtons.push(`<button type="button" class="secondary mini-button delete-target">Удалить</button>`);
+  actionButtons.push(
+    `<button type="button" class="secondary mini-button delete-target">Удалить</button>`,
+  );
 
   card.innerHTML = `
     <div class="target-main">
@@ -258,13 +286,14 @@ function buildTargetCard(kind, target) {
     ${kind === "access" && (target.result || target.route) ? renderAccessResult(target.result, target) : ""}
   `;
 
-  card.querySelector(".delete-target").addEventListener("click", () => deleteTarget(kind, target.id));
+  card
+    .querySelector(".delete-target")
+    .addEventListener("click", () => deleteTarget(kind, target.id));
   const copyButton = card.querySelector(".copy-target");
   if (copyButton) {
     copyButton.addEventListener("click", () => {
-      const text = kind === "rtsp"
-        ? buildRtspReport([target.result])
-        : buildAccessTargetReport([target]);
+      const text =
+        kind === "rtsp" ? buildRtspReport([target.result]) : buildAccessTargetReport([target]);
       copyText(text, copyButton);
     });
   }
@@ -323,7 +352,9 @@ function renderAccessResult(result, target) {
         ${factHtml("Ответ", result ? formatElapsed(result.elapsed_ms || 0) : "-")}
       </div>
       ${renderPacketFlow(result, route, target)}
-      ${result ? `
+      ${
+        result
+          ? `
         <div class="visual-grid">
           ${signalHtml(pingStatusToClass(pingStatus), "Ping", result.ping?.summary || "не проверялся")}
           ${signalHtml(result.open_ports?.length ? "ok" : "fail", "TCP", result.open_ports?.length ? `открыто: ${openPorts}` : "нет открытых портов")}
@@ -335,7 +366,9 @@ function renderAccessResult(result, target) {
         </div>
         <div class="summary">${escapeHtml(result.summary || "")}</div>
         <div class="recommendation">${escapeHtml(result.recommendation || "")}</div>
-      ` : ""}
+      `
+          : ""
+      }
       ${route ? renderRoute(route) : ""}
       <details>
         <summary>Ping, порты, DNS и route</summary>
@@ -344,7 +377,6 @@ function renderAccessResult(result, target) {
     </div>
   `;
 }
-
 
 function renderPacketFlow(result, route, target) {
   const host = result?.host || route?.host || displayEndpoint(target.value);
@@ -358,8 +390,25 @@ function renderPacketFlow(result, route, target) {
   const note = packetFlowNote(result, route);
   const nodes = [
     { status: "ok", title: "ПК", text: localIp },
-    { status: pingStatus, title: "ICMP", text: result ? `${result.ping?.received || 0}/${result.ping?.sent || 0}` : "по кнопке проверки" },
-    { status: tcpStatus, title: "TCP", text: result?.open_ports?.length ? `open: ${result.open_ports.join(", ")}` : "нет open" },
+    {
+      status: pingStatus,
+      title: "ICMP",
+      text:
+        result?.ping?.status === "skip"
+          ? "отключён"
+          : result
+            ? `${result.ping?.received || 0}/${result.ping?.sent || 0}`
+            : "по кнопке проверки",
+    },
+    {
+      status: tcpStatus,
+      title: "TCP",
+      text: result?.open_ports?.length
+        ? `open: ${result.open_ports.join(", ")}`
+        : result
+          ? "нет открытых"
+          : "не проверялся",
+    },
     { status: dnsStatus, title: "DNS", text: route?.dns?.summary || "по кнопке Маршрут" },
     { status: routeStatus, title: "Route", text: route ? `${hopCount} hop` : "не строился" },
     { status: finalStatus, title: "Цель", text: host || "-" },
@@ -367,8 +416,8 @@ function renderPacketFlow(result, route, target) {
   return `
     <section class="packet-flow ${escapeHtml(finalStatus)}">
       <div class="subhead">
-        <strong>Путь проверки</strong>
-        <span>пакеты идут с этого ПК к выбранной цели</span>
+        <strong>Проверки с этого ПК</strong>
+        <span>источник и результаты</span>
       </div>
       <div class="packet-lane">
         ${nodes.map((node, index) => packetNodeHtml(node, index < nodes.length - 1)).join("")}
@@ -391,7 +440,8 @@ function packetNodeHtml(node, hasNext) {
 }
 
 function packetFlowNote(result, route) {
-  if (!result && !route) return "Сначала запусти ping/порты или маршрут, потом здесь появится схема.";
+  if (!result && !route)
+    return "Сначала запусти ping/порты или маршрут, потом здесь появится схема.";
   if (result?.open_ports?.length && result?.ping?.status === "fail") {
     return "TCP-порт открыт, но ping не проходит. Это часто означает, что ICMP запрещён, а не что устройство недоступно.";
   }
@@ -401,8 +451,9 @@ function packetFlowNote(result, route) {
   if (route?.status === "warn") {
     return "Маршрут виден частично. Traceroute может фильтроваться, поэтому сравни с TCP-портами.";
   }
-  if (result?.status === "ok") return "Доступность подтверждена минимум одним сетевым признаком.";
-  if (result?.status === "fail") return "С этого ПК цель не отвечает по выбранным проверкам. Проверь VPN, сеть, адрес и firewall.";
+  if (result?.status === "ok") return "Устройство ответило хотя бы на одну проверку.";
+  if (result?.status === "fail")
+    return "С этого ПК цель не отвечает по выбранным проверкам. Проверь VPN, сеть, адрес и firewall.";
   return "Схема показывает только проверки, которые уже запускались в этой карточке.";
 }
 
@@ -411,7 +462,7 @@ function renderPing(ping) {
   const stages = ping.stages || [];
   const source = ping.local_ip
     ? `с этого ПК, локальный IP: ${ping.local_ip}`
-    : (ping.source || "с этого ПК");
+    : ping.source || "с этого ПК";
   const avg = ping.avg_ms == null ? "-" : `${ping.avg_ms} мс`;
   return `
     <section class="ping-box ${escapeHtml(pingStatusToClass(ping.status))}">
@@ -451,7 +502,12 @@ function pingStageHtml(stage) {
 function pingAttemptHtml(attempt) {
   const status = pingStatusToClass(attempt.status);
   const text = attempt.rtt_ms == null ? "нет" : `${attempt.rtt_ms} мс`;
-  const title = [attempt.summary, attempt.address, attempt.ttl ? `TTL ${attempt.ttl}` : "", attempt.raw]
+  const title = [
+    attempt.summary,
+    attempt.address,
+    attempt.ttl ? `TTL ${attempt.ttl}` : "",
+    attempt.raw,
+  ]
     .filter(Boolean)
     .join(" · ");
   return `
@@ -564,12 +620,22 @@ async function runProbe() {
 
   setRunLoading("rtsp", true);
   lastResults = [];
-  rtspTargets = rtspTargets.map((target) => ({ ...target, result: null, error: "", loading: false }));
+  rtspTargets = rtspTargets.map((target) => ({
+    ...target,
+    result: null,
+    error: "",
+    loading: false,
+  }));
   renderAll();
 
   for (const [index, target] of rtspTargets.entries()) {
     const samples = Number(stabilitySelect.value || 1);
-    updateProgress("rtsp", index, rtspTargets.length, samples > 1 ? `Стабильность: ${target.label}` : `Проверяю: ${target.label}`);
+    updateProgress(
+      "rtsp",
+      index,
+      rtspTargets.length,
+      samples > 1 ? `Стабильность: ${target.label}` : `Проверяю: ${target.label}`,
+    );
     target.loading = true;
     renderQueue("rtsp");
     try {
@@ -608,13 +674,18 @@ async function runProbe() {
 async function runAccessCheck() {
   armFeedbackAudio();
   if (!accessTargets.length) {
-    accessQueue.innerHTML = `<div class="notice">Добавь IP, домен, URL, RTSP-ссылку.</div>`;
+    accessQueue.innerHTML = `<div class="notice">Добавь IP, домен или ссылку.</div>`;
     return;
   }
 
   setRunLoading("access", true);
   lastAccessResults = [];
-  accessTargets = accessTargets.map((target) => ({ ...target, result: null, error: "", loading: false }));
+  accessTargets = accessTargets.map((target) => ({
+    ...target,
+    result: null,
+    error: "",
+    loading: false,
+  }));
   renderAll();
 
   for (const [index, target] of accessTargets.entries()) {
@@ -756,7 +827,9 @@ async function readJsonResponse(response, actionName) {
   try {
     return JSON.parse(text);
   } catch (_) {
-    throw new Error(`${actionName}: backend вернул нечитаемый ответ (${response.status}). Перезапусти программу.`);
+    throw new Error(
+      `${actionName}: backend вернул нечитаемый ответ (${response.status}). Перезапусти программу.`,
+    );
   }
 }
 
@@ -790,7 +863,6 @@ async function openInVlc(targetId, button) {
     }, 1200);
   }
 }
-
 
 async function openCmdForTarget(targetId, button) {
   const target = accessTargets.find((item) => item.id === targetId);
@@ -1003,18 +1075,20 @@ function portText(status) {
 }
 
 function buildRtspReport(results) {
-  const header = results.length === 1
-    ? "Проверка RTSP"
-    : `Потоков RTSP: ${results.length} шт.`;
+  const header = results.length === 1 ? "Проверка RTSP" : `Потоков RTSP: ${results.length} шт.`;
   const blocks = results.map((result) => {
     const lines = [
       `Статус: ${statusText(result.status)}`,
       `RTSP: ${result.url}`,
-      result.codec ? `Видео: ${normalizeCodec(result.codec)}${result.resolution ? `, ${result.resolution}` : ""}${result.fps ? `, ${result.fps} fps` : ""}` : "",
+      result.codec
+        ? `Видео: ${normalizeCodec(result.codec)}${result.resolution ? `, ${result.resolution}` : ""}${result.fps ? `, ${result.fps} fps` : ""}`
+        : "",
       result.bitrate ? `Bitrate: ${result.bitrate}` : "",
       result.audio ? `Аудио: ${result.audio}` : "",
       result.elapsed_ms ? `Время ответа: ${formatElapsed(result.elapsed_ms)}` : "",
-      result.stability ? `Стабильность: ${result.stability.availability}% (${result.stability.ok} OK / ${result.stability.warn} внимание / ${result.stability.fail} fail)` : "",
+      result.stability
+        ? `Стабильность: ${result.stability.availability}% (${result.stability.ok} OK / ${result.stability.warn} внимание / ${result.stability.fail} fail)`
+        : "",
       "",
       `Вывод: ${result.summary || "-"}`,
       `Что сделать: ${result.recommendation || "-"}`,
@@ -1026,9 +1100,8 @@ function buildRtspReport(results) {
 }
 
 function buildAccessReport(results) {
-  const header = results.length === 1
-    ? "Доступность устройства"
-    : `Проверено устройств: ${results.length} шт.`;
+  const header =
+    results.length === 1 ? "Доступность устройства" : `Проверено устройств: ${results.length} шт.`;
   const blocks = results.map((result) => {
     const portsLine = (result.ports || []).map((item) => {
       const http = item.http?.summary ? `; ${item.http.summary}` : "";
@@ -1062,18 +1135,23 @@ function pingReportLines(ping) {
   for (const stage of ping.stages || []) {
     const avg = stage.avg_ms == null ? "-" : `${stage.avg_ms} мс`;
     const attempts = (stage.attempts || [])
-      .map((attempt) => attempt.rtt_ms == null ? `${attempt.index}: нет ответа` : `${attempt.index}: ${attempt.rtt_ms} мс`)
+      .map((attempt) =>
+        attempt.rtt_ms == null
+          ? `${attempt.index}: нет ответа`
+          : `${attempt.index}: ${attempt.rtt_ms} мс`,
+      )
       .join("; ");
-    lines.push(`- ${stage.name}: ${stage.received}/${stage.sent}, потери ${stage.loss_percent}%, avg ${avg}`);
+    lines.push(
+      `- ${stage.name}: ${stage.received}/${stage.sent}, потери ${stage.loss_percent}%, avg ${avg}`,
+    );
     if (attempts) lines.push(`  Ответы: ${attempts}`);
   }
   return lines;
 }
 
 function buildAccessTargetReport(targets) {
-  const header = targets.length === 1
-    ? "Проверил доступность и маршрут."
-    : `Проверил доступность и маршрут: ${targets.length} шт.`;
+  const header =
+    targets.length === 1 ? "Диагностика устройства" : `Проверено устройств: ${targets.length} шт.`;
   const blocks = targets.map((target) => {
     const result = target.result;
     const route = target.route;
@@ -1085,18 +1163,20 @@ function buildAccessTargetReport(targets) {
         const rtt = hop.rtt_ms == null ? "" : `, ${hop.rtt_ms} мс`;
         return `- ${hop.hop}: ${hop.address || "*"}${rtt}`;
       });
-      chunks.push([
-        "Route/DNS:",
-        `Цель: ${route.source || route.host}`,
-        `DNS: ${route.dns?.summary || "-"}`,
-        `Локальный IP: ${route.local_ip || "-"}`,
-        `Хопов: ${hops.length}`,
-        "Маршрут:",
-        ...hopLines,
-        "",
-        `Вывод: ${route.summary || "-"}`,
-        `Что сделать: ${route.recommendation || "-"}`,
-      ].join("\n"));
+      chunks.push(
+        [
+          "Route/DNS:",
+          `Цель: ${route.source || route.host}`,
+          `DNS: ${route.dns?.summary || "-"}`,
+          `Локальный IP: ${route.local_ip || "-"}`,
+          `Хопов: ${hops.length}`,
+          "Маршрут:",
+          ...hopLines,
+          "",
+          `Вывод: ${route.summary || "-"}`,
+          `Что сделать: ${route.recommendation || "-"}`,
+        ].join("\n"),
+      );
     }
     return chunks.join("\n\n");
   });

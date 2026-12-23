@@ -2,26 +2,28 @@
 
 # RTSP Probe
 
-A local Windows diagnostic tool for property management teams maintaining IP cameras and video intercom panels. It helps engineers investigate missing video and attach useful findings to a service ticket.
+A Windows utility for checking whether an IP camera or video intercom panel is reachable and what video it delivers. The interface is in Russian and runs in a browser. A local Python server performs the checks.
 
-![RTSP Probe with the stream controls on the left and the intercom panel profile on the right](assets/overview.png)
+**Who it helps** · Property management engineers, CCTV installers and support teams investigating missing video or intercom faults.
 
-The interface is in Russian. A Python server on the same computer runs the checks. The computer needs network access to the equipment.
+![Sample data showing H.264 stream details on the left and the intercom panel profile on the right](assets/overview.png)
 
-## When an intercom panel has no video
+## An intercom panel has no video. What next?
 
-1. Add the device address on the right and select the panel profile (Панель). If ping fails, check whether TCP port 554 responds.
-2. Add a full stream URL on the left and select Проверить RTSP. The example `rtsp://192.0.2.10:554/stream1` illustrates the format. Use the address and path configured on your device.
-3. Review the codec, resolution, frame rate, bitrate and audio. Use Кадр to capture a single frame via FFmpeg or VLC to view the stream.
-4. For intermittent issues, run multiple samples and compare the results. Copy the report or export it as a text file.
-
-| Check | Interpretation |
+| Observation | Next check |
 |---|---|
-| RTSP | A successful TCP connection alone does not establish that the channel delivers video. |
-| Intercom panel | Tests TCP ports 80, 443, 554, 5060 and 8080. Custom ports are supported. |
-| SIP | Checks TCP connectivity on 5060 and 5061. UDP, registration and call setup require separate checks. |
-| HTTP / HTTPS | Returns the response code for the selected path on recognized web ports. |
-| Route / DNS | Resolves the hostname and traces the route from this PC. CMD opens a separate Windows diagnostic console. |
+| No ping response | Select the panel profile (Панель) and check TCP. The device may filter ICMP. |
+| TCP 554 is open but video is missing | Enter the full RTSP URL. Check the channel path, permissions and server response. |
+| The stream opens but the player shows no video | Check codec support. Capture a frame with FFmpeg or play the stream in VLC. |
+| Video drops intermittently | Run several samples, compare results and export the report for a ticket. |
+
+The screenshot uses synthetic data. The URL `rtsp://192.0.2.10:554/stream1` illustrates the format. Substitute your device address and configured stream path.
+
+## Profiles and limits
+
+The panel profile checks TCP ports 80, 443, 554, 5060 and 8080. The SIP profile checks TCP ports 5060 and 5061. An open port does not confirm SIP registration, UDP connectivity or call setup.
+
+Set a request path to check HTTP or HTTPS. **Маршрут/DNS** resolves the hostname and traces the route from this PC. **CMD** opens a separate Windows diagnostic console.
 
 ## Windows setup
 

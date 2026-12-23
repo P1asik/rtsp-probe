@@ -8,19 +8,18 @@ import os
 import re
 import shutil
 import socket
-import tempfile
 import subprocess
+import tempfile
 import threading
 import time
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from http.client import HTTPConnection, HTTPSConnection
 from http import HTTPStatus
+from http.client import HTTPConnection, HTTPSConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import urlopen
-
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -52,8 +51,18 @@ def vlc_path() -> str | None:
     candidates: list[str | None] = [
         os.environ.get("VLC_PATH"),
         str(ROOT / "bin" / "vlc.exe"),
-        str(Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "VideoLAN" / "VLC" / "vlc.exe"),
-        str(Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "VideoLAN" / "VLC" / "vlc.exe"),
+        str(
+            Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+            / "VideoLAN"
+            / "VLC"
+            / "vlc.exe"
+        ),
+        str(
+            Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+            / "VideoLAN"
+            / "VLC"
+            / "vlc.exe"
+        ),
         *vlc_registry_candidates(),
         shutil.which("vlc"),
         shutil.which("vlc.exe"),
@@ -122,15 +131,21 @@ def media_binary_path(name: str) -> str | None:
     if os.name == "nt":
         local = Path(os.environ.get("LOCALAPPDATA", ""))
         program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
-        candidates.extend([
-            str(local / "Microsoft" / "WinGet" / "Links" / executable),
-            str(program_files / "ffmpeg" / "bin" / executable),
-            str(Path(r"C:\ffmpeg") / "bin" / executable),
-        ])
+        candidates.extend(
+            [
+                str(local / "Microsoft" / "WinGet" / "Links" / executable),
+                str(program_files / "ffmpeg" / "bin" / executable),
+                str(Path(r"C:\ffmpeg") / "bin" / executable),
+            ]
+        )
         packages = local / "Microsoft" / "WinGet" / "Packages"
         if packages.exists():
-            candidates.extend(str(path) for path in packages.glob(f"Gyan.FFmpeg_*/*/bin/{executable}"))
-            candidates.extend(str(path) for path in packages.glob(f"Gyan.FFmpeg_*/bin/{executable}"))
+            candidates.extend(
+                str(path) for path in packages.glob(f"Gyan.FFmpeg_*/*/bin/{executable}")
+            )
+            candidates.extend(
+                str(path) for path in packages.glob(f"Gyan.FFmpeg_*/bin/{executable}")
+            )
 
     for candidate in candidates:
         if not candidate:
@@ -153,8 +168,8 @@ def media_version(path: str | None, name: str) -> str:
             errors="replace",
             timeout=4,
         )
-    except Exception as error:
-        return f"{name} найден, но версия не считалась: {error}"
+    except Exception:
+        return f"{name} найден, но версия недоступна"
     first_line = (result.stdout or result.stderr).splitlines()
     return first_line[0] if first_line else f"{name} найден"
 
@@ -217,19 +232,19 @@ def open_in_vlc(raw_url: object) -> dict:
                 "stderr": subprocess.DEVNULL,
             }
             if os.name == "nt":
-                popen_kwargs["creationflags"] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+                popen_kwargs["creationflags"] = (
+                    subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+                )
             subprocess.Popen([player, url], **popen_kwargs)
             return {
                 "status": "ok",
                 "url": mask_url(url),
-                "vlc_path": player,
                 "summary": "Открыл поток в VLC.",
             }
-        except Exception as error:
+        except Exception:
             return {
                 "error": "VLC найден, но не запустился.",
                 "url": mask_url(url),
-                "vlc_path": player,
             }
 
     return {
@@ -240,12 +255,12 @@ def open_in_vlc(raw_url: object) -> dict:
             "Ссылка rtsp:// не открывается через Windows по умолчанию, чтобы не вызывать системную ошибку."
         ),
         "url": mask_url(url),
-        "vlc_path": "",
     }
 
 
-
-def open_cmd_for_target(raw_target: object, preset: object, custom_ports: object, timeout_sec: int) -> dict:
+def open_cmd_for_target(
+    raw_target: object, preset: object, custom_ports: object, timeout_sec: int
+) -> dict:
     targets = parse_targets(raw_target)
     if not targets:
         return {"error": "Вставь IP, домен, URL, RTSP-ссылку."}
@@ -294,8 +309,9 @@ del "%~f0"
 """
 
     try:
-        with tempfile.NamedTemporaryFile("w", suffix=".cmd", prefix="rtsp_probe_", delete=False,
-                                         encoding="utf-8", newline="\r\n") as temp:
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".cmd", prefix="rtsp_probe_", delete=False, encoding="utf-8", newline="\r\n"
+        ) as temp:
             temp.write(script)
             script_path = Path(temp.name)
         command_line = f'"{cmd_path}" /D /K call "{script_path}"'
@@ -306,8 +322,8 @@ del "%~f0"
             creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
             shell=False,
         )
-    except Exception as error:
-        return {"error": f"CMD не открылся: {error}"}
+    except Exception:
+        return {"error": "Не удалось запустить CMD."}
 
     return {
         "status": "ok",
@@ -317,6 +333,7 @@ del "%~f0"
         "pid": process.pid,
         "summary": "Открыл CMD с ping, tracert и проверкой TCP-портов.",
     }
+
 
 def mask_url(url: str) -> str:
     """Keep only the endpoint in diagnostic output."""
@@ -384,7 +401,13 @@ def run_ffprobe(url: str, timeout_sec: int, transport: str, index: int) -> dict:
 
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     if completed.returncode != 0:
-        return failure(index, url, started, classify_error(completed.stderr), completed.stderr.strip() or "ffprobe вернул ошибку.")
+        return failure(
+            index,
+            url,
+            started,
+            classify_error(completed.stderr),
+            completed.stderr.strip() or "ffprobe вернул ошибку.",
+        )
 
     try:
         payload = json.loads(completed.stdout or "{}")
@@ -491,7 +514,7 @@ def analyze_probe(index: int, url: str, payload: dict, elapsed_ms: int) -> dict:
             "url": mask_url(url),
             "elapsed_ms": elapsed_ms,
             "summary": "RTSP доступен, но видеопоток не найден.",
-            "recommendation": "Проверить, что ссылка ведёт именно на видео stream, а не на служебный или аудио-only поток.",
+            "recommendation": "Проверить, что ссылка ведёт именно на канал с видео.",
             "audio": describe_audio(audio_streams),
             "format_name": fmt.get("format_name", ""),
         }
@@ -525,7 +548,7 @@ def analyze_probe(index: int, url: str, payload: dict, elapsed_ms: int) -> dict:
     if fps and fps > 30:
         notes.append("FPS выше 30: может быть лишняя нагрузка для сети/архива.")
     if not bitrate:
-        notes.append("Bitrate не отдался ffprobe, это не критично.")
+        notes.append("Bitrate не указан в выводе ffprobe.")
 
     return {
         "index": index,
@@ -640,7 +663,7 @@ def snapshot_one(raw_url: object, timeout_sec: int, transport: str) -> dict:
             "status": "fail",
             "url": mask_url(url),
             "summary": "Снимок не сделан: ffmpeg не найден.",
-            "recommendation": "Установить FFmpeg или положить ffmpeg.exe в папку bin рядом с helper.",
+            "recommendation": "Установить FFmpeg или положить ffmpeg.exe в папку bin рядом с server.py.",
         }
 
     timeout_us = str(max(1, timeout_sec) * 1_000_000)
@@ -679,7 +702,7 @@ def snapshot_one(raw_url: object, timeout_sec: int, transport: str) -> dict:
             "summary": "Кадр не получен: поток не ответил за таймаут.",
             "recommendation": "Проверить доступность RTSP, порт, логин/пароль и сеть.",
         }
-    except Exception as error:
+    except Exception:
         return {
             "status": "fail",
             "url": mask_url(url),
@@ -710,7 +733,9 @@ def snapshot_one(raw_url: object, timeout_sec: int, transport: str) -> dict:
     }
 
 
-def stability_many(urls: list[str], timeout_sec: int, transport: str, samples: int, interval_sec: float) -> dict:
+def stability_many(
+    urls: list[str], timeout_sec: int, transport: str, samples: int, interval_sec: float
+) -> dict:
     started = time.perf_counter()
     results = [
         stability_one(index + 1, url, timeout_sec, transport, samples, interval_sec)
@@ -731,7 +756,9 @@ def stability_many(urls: list[str], timeout_sec: int, transport: str, samples: i
     }
 
 
-def stability_one(index: int, url: str, timeout_sec: int, transport: str, samples: int, interval_sec: float) -> dict:
+def stability_one(
+    index: int, url: str, timeout_sec: int, transport: str, samples: int, interval_sec: float
+) -> dict:
     started = time.perf_counter()
     sample_results: list[dict] = []
     last_probe: dict | None = None
@@ -741,14 +768,16 @@ def stability_one(index: int, url: str, timeout_sec: int, transport: str, sample
         probe = run_ffprobe(url, timeout_sec, transport, sample_index + 1)
         if probe["status"] in {"ok", "warn"}:
             last_probe = probe
-        sample_results.append({
-            "index": sample_index + 1,
-            "status": probe["status"],
-            "elapsed_ms": probe.get("elapsed_ms", 0),
-            "codec": probe.get("codec", ""),
-            "summary": probe.get("summary", ""),
-            "error": probe.get("error", ""),
-        })
+        sample_results.append(
+            {
+                "index": sample_index + 1,
+                "status": probe["status"],
+                "elapsed_ms": probe.get("elapsed_ms", 0),
+                "codec": probe.get("codec", ""),
+                "summary": probe.get("summary", ""),
+                "error": probe.get("error", ""),
+            }
+        )
         if sample_index < samples - 1 and interval_sec > 0:
             time.sleep(min(interval_sec, 10))
 
@@ -764,35 +793,45 @@ def stability_one(index: int, url: str, timeout_sec: int, transport: str, sample
         recommendation = "Поток выглядит стабильным на выбранном интервале."
     elif good_samples > 0:
         status = "warn"
-        summary = f"Нестабильно: доступность {availability}%, успешных замеров {good_samples}/{samples}."
-        recommendation = "Проверить сеть, нагрузку, питание устройства, bitrate и стабильность RTSP-сервиса."
+        summary = (
+            f"Нестабильно: доступность {availability}%, успешных замеров {good_samples}/{samples}."
+        )
+        recommendation = (
+            "Проверить сеть, нагрузку, питание устройства, bitrate и стабильность RTSP-сервиса."
+        )
     else:
         status = "fail"
         summary = f"Поток не подтвердился: 0/{samples} успешных замеров."
         recommendation = "Проверить адрес, порт, логин/пароль, маршрут и доступность устройства."
 
-    base = dict(last_probe or failure(index, url, started, "timeout", "Нет успешных замеров стабильности."))
-    base.update({
-        "index": index,
-        "status": status,
-        "url": mask_url(url),
-        "elapsed_ms": int((time.perf_counter() - started) * 1000),
-        "summary": summary,
-        "recommendation": recommendation,
-        "stability": {
-            "samples": samples,
-            "ok": ok_samples,
-            "warn": warn_samples,
-            "fail": fail_samples,
-            "availability": availability,
-            "items": sample_results,
-        },
-    })
+    base = dict(
+        last_probe or failure(index, url, started, "timeout", "Нет успешных замеров стабильности.")
+    )
+    base.update(
+        {
+            "index": index,
+            "status": status,
+            "url": mask_url(url),
+            "elapsed_ms": int((time.perf_counter() - started) * 1000),
+            "summary": summary,
+            "recommendation": recommendation,
+            "stability": {
+                "samples": samples,
+                "ok": ok_samples,
+                "warn": warn_samples,
+                "fail": fail_samples,
+                "availability": availability,
+                "items": sample_results,
+            },
+        }
+    )
     return base
 
 
 def parse_targets(raw: object) -> list[dict]:
-    lines = str(raw or "").splitlines() if not isinstance(raw, list) else [str(item) for item in raw]
+    lines = (
+        str(raw or "").splitlines() if not isinstance(raw, list) else [str(item) for item in raw]
+    )
     targets: list[dict] = []
     seen: set[str] = set()
     for line in lines:
@@ -861,7 +900,15 @@ def parse_ports(preset: object, custom_ports: object, target_ports: list[int | N
     return sorted(set(ports))
 
 
-def check_many_targets(raw_targets: object, preset: object, custom_ports: object, timeout_sec: int, concurrency: int, do_ping: bool, api_path: object) -> dict:
+def check_many_targets(
+    raw_targets: object,
+    preset: object,
+    custom_ports: object,
+    timeout_sec: int,
+    concurrency: int,
+    do_ping: bool,
+    api_path: object,
+) -> dict:
     started = time.perf_counter()
     targets = parse_targets(raw_targets)
     if not targets:
@@ -871,7 +918,9 @@ def check_many_targets(raw_targets: object, preset: object, custom_ports: object
     results: list[dict] = []
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = [
-            executor.submit(check_target, index + 1, target, ports, timeout_sec, do_ping, str(api_path or "/"))
+            executor.submit(
+                check_target, index + 1, target, ports, timeout_sec, do_ping, str(api_path or "/")
+            )
             for index, target in enumerate(targets)
         ]
         for future in as_completed(futures):
@@ -891,16 +940,22 @@ def check_many_targets(raw_targets: object, preset: object, custom_ports: object
     }
 
 
-def check_target(index: int, target: dict, ports: list[int], timeout_sec: int, do_ping: bool, api_path: str) -> dict:
+def check_target(
+    index: int, target: dict, ports: list[int], timeout_sec: int, do_ping: bool, api_path: str
+) -> dict:
     started = time.perf_counter()
     host = target["host"]
-    ping = ping_host(host, timeout_sec) if do_ping else {
-        "status": "skip",
-        "summary": "Ping отключён.",
-        "source": "Ping не запускался.",
-        "stages": [],
-        "attempts": [],
-    }
+    ping = (
+        ping_host(host, timeout_sec)
+        if do_ping
+        else {
+            "status": "skip",
+            "summary": "Ping отключён.",
+            "source": "Ping не запускался.",
+            "stages": [],
+            "attempts": [],
+        }
+    )
     with ThreadPoolExecutor(max_workers=max(1, min(len(ports), 12))) as executor:
         futures = [executor.submit(check_port, host, port, timeout_sec, api_path) for port in ports]
         port_results = [future.result() for future in as_completed(futures)]
@@ -916,7 +971,9 @@ def check_target(index: int, target: dict, ports: list[int], timeout_sec: int, d
     else:
         status = "fail"
 
-    summary, recommendation = explain_target_status(host, ping, open_ports, warn_ports, closed_ports, ports)
+    summary, recommendation = explain_target_status(
+        host, ping, open_ports, warn_ports, closed_ports, ports
+    )
     return {
         "index": index,
         "status": status,
@@ -1042,20 +1099,28 @@ def parse_ping_attempts(raw: str, expected_count: int) -> list[dict]:
         if not text:
             continue
         lower = text.lower()
-        is_reply = bool(re.search(r"(reply from|ответ от)", lower)) or ("ttl=" in lower and ("time" in lower or "время" in lower))
-        is_timeout = any(marker in lower for marker in [
-            "request timed out",
-            "превышен интервал",
-            "timeout",
-            "истек",
-        ])
-        is_unreachable = any(marker in lower for marker in [
-            "unreachable",
-            "недоступ",
-            "could not find host",
-            "не удалось обнаружить узел",
-            "сбой передачи",
-        ])
+        is_reply = bool(re.search(r"(reply from|ответ от)", lower)) or (
+            "ttl=" in lower and ("time" in lower or "время" in lower)
+        )
+        is_timeout = any(
+            marker in lower
+            for marker in [
+                "request timed out",
+                "превышен интервал",
+                "timeout",
+                "истек",
+            ]
+        )
+        is_unreachable = any(
+            marker in lower
+            for marker in [
+                "unreachable",
+                "недоступ",
+                "could not find host",
+                "не удалось обнаружить узел",
+                "сбой передачи",
+            ]
+        )
         if not (is_reply or is_timeout or is_unreachable):
             continue
 
@@ -1075,33 +1140,39 @@ def parse_ping_attempts(raw: str, expected_count: int) -> list[dict]:
             status = "fail"
             summary = "Таймаут"
 
-        attempts.append({
-            "index": len(attempts) + 1,
-            "status": status,
-            "rtt_ms": rtt_ms,
-            "ttl": int(ttl_match.group(1)) if ttl_match else None,
-            "address": address_match.group(1).strip() if address_match else "",
-            "summary": summary,
-            "raw": text[:220],
-        })
+        attempts.append(
+            {
+                "index": len(attempts) + 1,
+                "status": status,
+                "rtt_ms": rtt_ms,
+                "ttl": int(ttl_match.group(1)) if ttl_match else None,
+                "address": address_match.group(1).strip() if address_match else "",
+                "summary": summary,
+                "raw": text[:220],
+            }
+        )
         if len(attempts) >= expected_count:
             break
 
     while len(attempts) < expected_count:
-        attempts.append({
-            "index": len(attempts) + 1,
-            "status": "fail",
-            "rtt_ms": None,
-            "ttl": None,
-            "address": "",
-            "summary": "Нет ответа",
-            "raw": "",
-        })
+        attempts.append(
+            {
+                "index": len(attempts) + 1,
+                "status": "fail",
+                "rtt_ms": None,
+                "ttl": None,
+                "address": "",
+                "summary": "Нет ответа",
+                "raw": "",
+            }
+        )
     return attempts
 
 
 def parse_ping_rtt(line: str) -> float | None:
-    match = re.search(r"(?:time|время)\s*([=<])\s*(\d+(?:[.,]\d+)?)\s*(?:ms|мс)", line, flags=re.IGNORECASE)
+    match = re.search(
+        r"(?:time|время)\s*([=<])\s*(\d+(?:[.,]\d+)?)\s*(?:ms|мс)", line, flags=re.IGNORECASE
+    )
     if not match:
         return None
     value = float(match.group(2).replace(",", "."))
@@ -1116,11 +1187,26 @@ def check_port(host: str, port: int, timeout_sec: int, api_path: str) -> dict:
         with socket.create_connection((host, port), timeout=timeout_sec):
             elapsed_ms = int((time.perf_counter() - started) * 1000)
     except socket.timeout:
-        return {"port": port, "status": "closed", "elapsed_ms": int((time.perf_counter() - started) * 1000), "summary": "timeout"}
+        return {
+            "port": port,
+            "status": "closed",
+            "elapsed_ms": int((time.perf_counter() - started) * 1000),
+            "summary": "timeout",
+        }
     except ConnectionRefusedError:
-        return {"port": port, "status": "closed", "elapsed_ms": int((time.perf_counter() - started) * 1000), "summary": "connection refused"}
+        return {
+            "port": port,
+            "status": "closed",
+            "elapsed_ms": int((time.perf_counter() - started) * 1000),
+            "summary": "connection refused",
+        }
     except OSError as error:
-        return {"port": port, "status": "closed", "elapsed_ms": int((time.perf_counter() - started) * 1000), "summary": compact_error(str(error))}
+        return {
+            "port": port,
+            "status": "closed",
+            "elapsed_ms": int((time.perf_counter() - started) * 1000),
+            "summary": compact_error(str(error)),
+        }
 
     result = {
         "port": port,
@@ -1131,7 +1217,9 @@ def check_port(host: str, port: int, timeout_sec: int, api_path: str) -> dict:
     if port in HTTP_PORTS:
         result["http"] = check_http(host, port, timeout_sec, api_path)
         if result["http"]["status"] == "warn":
-            result["summary"] = "TCP-порт открыт. HTTP/API не ответил штатно, но сетевой доступ есть."
+            result["summary"] = (
+                "TCP-порт открыт. HTTP/API не ответил штатно, но сетевой доступ есть."
+            )
     return result
 
 
@@ -1173,7 +1261,14 @@ def explain_http_code(code: int) -> str:
     return f"HTTP/API ответил кодом {code}."
 
 
-def explain_target_status(host: str, ping: dict, open_ports: list[dict], warn_ports: list[dict], closed_ports: list[dict], checked_ports: list[int]) -> tuple[str, str]:
+def explain_target_status(
+    host: str,
+    ping: dict,
+    open_ports: list[dict],
+    warn_ports: list[dict],
+    closed_ports: list[dict],
+    checked_ports: list[int],
+) -> tuple[str, str]:
     if open_ports:
         open_text = ", ".join(str(item["port"]) for item in open_ports)
         if 554 in [item["port"] for item in open_ports]:
@@ -1183,7 +1278,7 @@ def explain_target_status(host: str, ping: dict, open_ports: list[dict], warn_po
             )
         return (
             f"{host}: доступен. Открытые порты: {open_text}.",
-            "Если видео всё равно не работает, проверь RTSP-ссылку, кодек, bitrate, настройки устройства и логи устройства.",
+            "Если видео всё равно не работает, проверь RTSP-ссылку, кодек, битрейт и журнал устройства.",
         )
     if warn_ports:
         warn_text = ", ".join(str(item["port"]) for item in warn_ports)
@@ -1232,7 +1327,11 @@ def network_one(index: int, target: dict, timeout_sec: int, max_hops: int) -> di
     local_ip = local_route_ip(host)
     trace = run_traceroute(host, timeout_sec, max_hops)
     dns_addresses = dns.get("addresses", [])
-    reached = any(hop.get("address") in dns_addresses for hop in trace.get("hops", [])) if dns_addresses else False
+    reached = (
+        any(hop.get("address") in dns_addresses for hop in trace.get("hops", []))
+        if dns_addresses
+        else False
+    )
 
     if trace.get("hops") and (reached or not dns_addresses):
         status = "ok"
@@ -1349,19 +1448,34 @@ def parse_traceroute_hops(raw: str) -> list[dict]:
             continue
         hop_number = int(match.group(1))
         tail = match.group(2).strip()
-        address_match = re.search(r"(\d{1,3}(?:\.\d{1,3}){3}|[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){2,})", tail)
+        address_match = re.search(
+            r"(\d{1,3}(?:\.\d{1,3}){3}|[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){2,})", tail
+        )
         rtts = [
             0.5 if value.startswith("<") else float(value)
             for value in re.findall(r"(<\d+|\d+)\s*(?:ms|мс)", tail, flags=re.IGNORECASE)
         ]
-        hops.append({
-            "hop": hop_number,
-            "address": address_match.group(1) if address_match else "",
-            "rtt_ms": round(min(rtts), 2) if rtts else None,
-            "timeout": "*" in tail and not address_match,
-            "raw": tail,
-        })
+        hops.append(
+            {
+                "hop": hop_number,
+                "address": address_match.group(1) if address_match else "",
+                "rtt_ms": round(min(rtts), 2) if rtts else None,
+                "timeout": "*" in tail and not address_match,
+                "raw": tail,
+            }
+        )
     return hops
+
+
+def tool_status() -> dict[str, bool]:
+    """Return availability only. Installation paths can include local usernames."""
+    probe = bool(ffprobe_path())
+    return {
+        "ok": probe,
+        "ffprobe_available": probe,
+        "ffmpeg_available": bool(ffmpeg_path()),
+        "vlc_available": bool(vlc_path()),
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1381,16 +1495,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_file(STATIC / "index.html", "text/html; charset=utf-8")
             return
         if self.path == "/api/health":
-            path = ffprobe_path()
-            ffmpeg = ffmpeg_path()
-            self.send_json({
-                "ok": bool(path),
-                "ffprobe_path": path or "",
-                "ffmpeg_path": ffmpeg or "",
-                "ffprobe": ffprobe_version(path),
-                "ffmpeg": ffmpeg_version(ffmpeg),
-                "vlc_path": vlc_path() or "",
-            })
+            self.send_json(tool_status())
             return
         clean_path = self.path.split("?", 1)[0].lstrip("/")
         target = (STATIC / clean_path).resolve()
@@ -1412,7 +1517,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get_content_type() != "application/json":
             self.send_error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
             return
-        if self.path not in {"/api/probe", "/api/access", "/api/stability", "/api/snapshot", "/api/network", "/api/open-vlc", "/api/open-cmd"}:
+        if self.path not in {
+            "/api/probe",
+            "/api/access",
+            "/api/stability",
+            "/api/snapshot",
+            "/api/network",
+            "/api/open-vlc",
+            "/api/open-cmd",
+        }:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         try:
@@ -1477,7 +1590,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(result)
             return
         if self.path == "/api/snapshot":
-            result = snapshot_one(payload.get("url", payload.get("urls", "")), timeout_sec, transport)
+            result = snapshot_one(
+                payload.get("url", payload.get("urls", "")), timeout_sec, transport
+            )
             if "error" in result and "status" not in result:
                 self.send_json(result, HTTPStatus.BAD_REQUEST)
                 return
@@ -1489,13 +1604,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": "Вставь хотя бы одну RTSP-ссылку."}, HTTPStatus.BAD_REQUEST)
             return
         if self.path == "/api/stability":
-            self.send_json(stability_many(
-                urls,
-                timeout_sec,
-                transport,
-                clamp_int(payload.get("samples", 3), 1, 20),
-                clamp_float(payload.get("interval", 2), 0, 10),
-            ))
+            self.send_json(
+                stability_many(
+                    urls,
+                    timeout_sec,
+                    transport,
+                    clamp_int(payload.get("samples", 3), 1, 20),
+                    clamp_float(payload.get("interval", 2), 0, 10),
+                )
+            )
             return
         self.send_json(probe_many(urls, timeout_sec, transport, concurrency))
 
@@ -1510,6 +1627,7 @@ class Handler(BaseHTTPRequestHandler):
     def send_json(self, payload: dict, status: HTTPStatus = HTTPStatus.OK) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -1537,8 +1655,19 @@ def clamp_float(value: object, minimum: float, maximum: float) -> float:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="RTSP Probe local browser app")
-    parser.add_argument("--open", dest="open_browser", action="store_true", default=True, help="open browser after start")
-    parser.add_argument("--no-open", dest="open_browser", action="store_false", help="start server without opening browser")
+    parser.add_argument(
+        "--open",
+        dest="open_browser",
+        action="store_true",
+        default=True,
+        help="open browser after start",
+    )
+    parser.add_argument(
+        "--no-open",
+        dest="open_browser",
+        action="store_false",
+        help="start server without opening browser",
+    )
     return parser.parse_args()
 
 

@@ -48,7 +48,11 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 "Segoe UI", Arial, Helvetica, sans-serif;
+  font:
+    14px/1.45 "Segoe UI",
+    Arial,
+    Helvetica,
+    sans-serif;
 }
 
 h1,
@@ -249,7 +253,6 @@ main {
   align-items: flex-start;
 }
 
-
 .settings-row {
   display: grid;
   gap: 12px;
@@ -329,7 +332,9 @@ button {
   font: inherit;
   font-weight: 850;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 button:hover {
@@ -774,15 +779,17 @@ button.toolbar-button:hover {
   border-color: color-mix(in srgb, var(--fail) 42%, var(--line));
 }
 
-
 .packet-flow {
   display: grid;
   gap: 12px;
   border: 1px solid var(--line);
   border-radius: 2px;
   padding: 14px;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--panel-soft) 92%, transparent), var(--panel));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--panel-soft) 92%, transparent),
+    var(--panel)
+  );
 }
 
 .packet-flow.ok {
@@ -907,10 +914,20 @@ button.toolbar-button:hover {
 }
 
 @keyframes packetTravel {
-  0% { transform: translateX(0); opacity: 0; }
-  12% { opacity: 1; }
-  88% { opacity: 1; }
-  100% { transform: translateX(42px); opacity: 0; }
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(42px);
+    opacity: 0;
+  }
 }
 
 .ping-box {
@@ -1113,7 +1130,6 @@ dialog::backdrop {
   gap: 10px;
 }
 
-
 #helpDialog {
   width: min(1040px, calc(100vw - 40px));
 }
@@ -1187,15 +1203,21 @@ body.ui-flash-fail main {
 }
 
 @keyframes uiFlashOk {
-  20% { filter: drop-shadow(0 0 12px rgba(46, 207, 114, 0.28)); }
+  20% {
+    filter: drop-shadow(0 0 12px rgba(46, 207, 114, 0.28));
+  }
 }
 
 @keyframes uiFlashWarn {
-  20% { filter: drop-shadow(0 0 12px rgba(217, 138, 0, 0.24)); }
+  20% {
+    filter: drop-shadow(0 0 12px rgba(217, 138, 0, 0.24));
+  }
 }
 
 @keyframes uiFlashFail {
-  20% { filter: drop-shadow(0 0 12px rgba(255, 74, 61, 0.24)); }
+  20% {
+    filter: drop-shadow(0 0 12px rgba(255, 74, 61, 0.24));
+  }
 }
 
 @media (max-width: 1180px) {
@@ -1238,18 +1260,60 @@ body.ui-flash-fail main {
   }
 }
 
-.wordmark { padding-right: 16px; border-right: 1px solid var(--line-strong); }
-body:not(.theme-light) .wordmark { filter: brightness(0) invert(1); }
-body { background-image: radial-gradient(var(--line) 0.8px, transparent 0.8px); background-size: 18px 18px; }
-.panel { box-shadow: none; }
-@media (max-width: 480px) { .wordmark { width: 80px; } }
-.panel-head button { white-space: nowrap; }
-.tool-panel, .settings-row label, .settings-row input, .settings-row select { min-width: 0; }
-.target-title, .target-value, .summary { overflow-wrap: anywhere; }
+.wordmark {
+  padding-right: 16px;
+  border-right: 1px solid var(--line-strong);
+}
+body:not(.theme-light) .wordmark {
+  filter: brightness(0) invert(1);
+}
+body {
+  background-image: radial-gradient(var(--line) 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
+}
+.panel {
+  box-shadow: none;
+}
+@media (max-width: 480px) {
+  .wordmark {
+    width: 80px;
+  }
+}
+.panel-head button {
+  white-space: nowrap;
+}
+.tool-panel,
+.settings-row label,
+.settings-row input,
+.settings-row select {
+  min-width: 0;
+}
+.target-title,
+.target-value,
+.summary {
+  overflow-wrap: anywhere;
+}
 @media (max-width: 800px) {
-  .topbar { position: static; flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
-  .topbar-actions, .panel-head { flex-wrap: wrap; gap: 8px; }
-  .target-main { grid-template-columns: minmax(0, 1fr); }
-  .tool-panel { padding: 12px; grid-template-columns: minmax(0, 1fr); }
-  .health { text-align: left; white-space: normal; }
+  .topbar {
+    position: static;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+  .topbar-actions,
+  .panel-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .target-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tool-panel {
+    padding: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .health {
+    text-align: left;
+    white-space: normal;
+  }
 }

@@ -1,235 +1,265 @@
 <!doctype html>
 <html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RTSP Probe</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body class="theme-light">
-  <header class="topbar">
-    <div class="brand-lockup">
-      <img class="wordmark" src="plasik.svg" width="106" alt="Plasik">
-      <div class="brand">
-        <h1>RTSP Probe</h1>
-        <p>Локальная диагностика</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RTSP Probe</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="theme-light">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <img class="wordmark" src="plasik.svg" width="106" alt="Plasik" />
+        <div class="brand">
+          <h1>RTSP Probe</h1>
+          <p>Локальная диагностика</p>
+        </div>
       </div>
-    </div>
-    <div class="topbar-actions">
-      <div id="healthBadge" class="health" aria-live="polite">Проверяю готовность...</div>
-      <button id="helpButton" type="button" class="toolbar-button">Справка</button>
-      <button id="themeButton" type="button" class="toolbar-button">Тёмная тема</button>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero panel">
-      <div>
-        <h2>Камеры и домофонные панели</h2>
-        <p>Проверь видеопоток, сетевую доступность панели и маршрут до устройства с этого компьютера.</p>
+      <div class="topbar-actions">
+        <div id="healthBadge" class="health" aria-live="polite">Проверяю готовность...</div>
+        <button id="helpButton" type="button" class="toolbar-button">Справка</button>
+        <button id="themeButton" type="button" class="toolbar-button">Тёмная тема</button>
       </div>
-    </section>
+    </header>
 
-    <section class="tools-grid">
-      <article class="panel tool-panel">
-        <div class="panel-head">
-          <div>
-            <h2>RTSP-поток</h2>
-            <p>Кодек, разрешение, FPS, звук и стабильность</p>
-          </div>
-          <button id="addRtspButton" type="button">Добавить поток</button>
-        </div>
-
-        <div class="settings-row rtsp-settings">
-          <label>
-            <span>Транспорт</span>
-            <select id="transportSelect">
-              <option value="tcp">TCP</option>
-              <option value="udp">UDP</option>
-            </select>
-          </label>
-          <label>
-            <span>Таймаут, сек</span>
-            <input id="timeoutInput" type="number" min="2" max="30" value="7">
-          </label>
-          <label>
-            <span>Параллельно</span>
-            <input id="concurrencyInput" type="number" min="1" max="8" value="4">
-          </label>
-          <label>
-            <span>Стабильность</span>
-            <select id="stabilitySelect">
-              <option value="1">Один замер</option>
-              <option value="3">3 замера</option>
-              <option value="6">6 замеров</option>
-              <option value="10">10 замеров</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="run-row">
-          <button id="probeButton" type="button">Проверить RTSP</button>
-          <button id="copyReportButton" type="button" class="secondary">Скопировать отчёт</button>
-          <button id="exportReportButton" type="button" class="secondary">Экспорт .txt</button>
-          <button id="clearRtspButton" type="button" class="secondary">Очистить</button>
-        </div>
-
-        <div id="rtspProgress" class="progress-wrap" hidden>
-          <div class="progress-meta">
-            <span>Проверка потоков</span>
-            <b id="rtspProgressText">0%</b>
-          </div>
-          <div class="progress-track"><div id="rtspProgressBar"></div></div>
-        </div>
-
-        <div id="rtspQueue" class="queue"></div>
-      </article>
-
-      <article class="panel tool-panel">
-        <div class="panel-head">
-          <div>
-            <h2>Ping / порты / API</h2>
-            <p>DNS, маршрут и доступность устройства</p>
-          </div>
-          <button id="addAccessButton" type="button">Добавить цель</button>
-        </div>
-
-        <div class="settings-row access-settings">
-          <label>
-            <span>Профиль портов</span>
-            <select id="portPresetSelect">
-              <option value="camera">Камера</option>
-              <option value="panel">Панель</option>
-              <option value="api">API / HTTP</option>
-              <option value="rtsp">RTSP</option>
-              <option value="sip">SIP</option>
-              <option value="custom">Только свои</option>
-            </select>
-          </label>
-          <label>
-            <span>Свои порты</span>
-            <input id="customPortsInput" placeholder="8080, 8443">
-          </label>
-          <label>
-            <span>API path</span>
-            <input id="apiPathInput" value="/" placeholder="/api/status">
-            <small class="field-help">Путь после адреса. Не знаешь · оставь <b>/</b>.</small>
-          </label>
-          <label>
-            <span>Ping</span>
-            <select id="pingSelect">
-              <option value="yes">Проверять</option>
-              <option value="no">Не проверять</option>
-            </select>
-          </label>
-        </div>
-
-        <div id="portProfilePreview" class="profile-preview"></div>
-
-        <div class="run-row">
-          <button id="accessButton" type="button">Проверить доступность</button>
-          <button id="networkButton" type="button" class="secondary">Маршрут/DNS</button>
-          <button id="copyAccessReportButton" type="button" class="secondary">Скопировать отчёт</button>
-          <button id="exportAccessReportButton" type="button" class="secondary">Экспорт .txt</button>
-          <button id="clearAccessButton" type="button" class="secondary">Очистить</button>
-        </div>
-
-        <div id="accessProgress" class="progress-wrap" hidden>
-          <div class="progress-meta">
-            <span>Ping и порты</span>
-            <b id="accessProgressText">0%</b>
-          </div>
-          <div class="progress-track"><div id="accessProgressBar"></div></div>
-        </div>
-
-        <div id="accessQueue" class="queue"></div>
-      </article>
-    </section>
-  </main>
-
-  <footer class="app-footer">
-    <span>Plasik · RTSP Probe</span>
-  </footer>
-
-  <dialog id="targetDialog">
-    <form method="dialog" class="dialog-card">
-      <div class="dialog-head">
+    <main>
+      <section class="hero panel">
         <div>
-          <h2 id="dialogTitle">Добавить цель</h2>
-          <p id="dialogHint">Можно добавить одну цель или несколько строк сразу.</p>
+          <h2>Камеры и домофонные панели</h2>
+          <p>
+            Проверь видеопоток, сетевую доступность панели и маршрут до устройства с этого
+            компьютера.
+          </p>
         </div>
-        <button id="dialogCloseButton" type="button" class="icon-button" aria-label="Закрыть">×</button>
-      </div>
+      </section>
 
-      <label>
-        <span>Название для себя</span>
-        <input id="targetLabelInput" placeholder="Подъезд 1, вход">
-      </label>
+      <section class="tools-grid">
+        <article class="panel tool-panel">
+          <div class="panel-head">
+            <div>
+              <h2>RTSP-поток</h2>
+              <p>Кодек, разрешение, FPS, звук и стабильность</p>
+            </div>
+            <button id="addRtspButton" type="button">Добавить поток</button>
+          </div>
 
-      <label>
-        <span id="targetValueLabel">Адрес / ссылка</span>
-        <textarea id="targetValueInput" spellcheck="false" placeholder="192.0.2.10"></textarea>
-      </label>
+          <div class="settings-row rtsp-settings">
+            <label>
+              <span>Транспорт</span>
+              <select id="transportSelect">
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+              </select>
+            </label>
+            <label>
+              <span>Таймаут, сек</span>
+              <input id="timeoutInput" type="number" min="2" max="30" value="7" />
+            </label>
+            <label>
+              <span>Параллельно</span>
+              <input id="concurrencyInput" type="number" min="1" max="8" value="4" />
+            </label>
+            <label>
+              <span>Стабильность</span>
+              <select id="stabilitySelect">
+                <option value="1">Один замер</option>
+                <option value="3">3 замера</option>
+                <option value="6">6 замеров</option>
+                <option value="10">10 замеров</option>
+              </select>
+            </label>
+          </div>
 
-      <div class="dialog-actions">
-        <button id="dialogAddButton" type="button">Добавить</button>
-        <button id="dialogCancelButton" type="button" class="secondary">Отмена</button>
-      </div>
-    </form>
-  </dialog>
+          <div class="run-row">
+            <button id="probeButton" type="button">Проверить RTSP</button>
+            <button id="copyReportButton" type="button" class="secondary">Скопировать отчёт</button>
+            <button id="exportReportButton" type="button" class="secondary">Экспорт .txt</button>
+            <button id="clearRtspButton" type="button" class="secondary">Очистить</button>
+          </div>
 
+          <div id="rtspProgress" class="progress-wrap" hidden>
+            <div class="progress-meta">
+              <span>Проверка потоков</span>
+              <b id="rtspProgressText">0%</b>
+            </div>
+            <div class="progress-track"><div id="rtspProgressBar"></div></div>
+          </div>
 
-  <dialog id="helpDialog">
-    <form method="dialog" class="dialog-card help-card">
-      <div class="dialog-head">
-        <div>
-          <h2>Справка по RTSP Probe</h2>
-          <p>Коротко: что проверяет программа и как читать результат.</p>
+          <div id="rtspQueue" class="queue"></div>
+        </article>
+
+        <article class="panel tool-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Ping / порты / API</h2>
+              <p>DNS, маршрут и доступность устройства</p>
+            </div>
+            <button id="addAccessButton" type="button">Добавить цель</button>
+          </div>
+
+          <div class="settings-row access-settings">
+            <label>
+              <span>Профиль портов</span>
+              <select id="portPresetSelect">
+                <option value="camera">Камера</option>
+                <option value="panel">Панель</option>
+                <option value="api">API / HTTP</option>
+                <option value="rtsp">RTSP</option>
+                <option value="sip">SIP</option>
+                <option value="custom">Только свои</option>
+              </select>
+            </label>
+            <label>
+              <span>Свои порты</span>
+              <input id="customPortsInput" placeholder="8080, 8443" />
+            </label>
+            <label>
+              <span>API path</span>
+              <input id="apiPathInput" value="/" placeholder="/api/status" />
+              <small class="field-help">Путь после адреса. Не знаешь · оставь <b>/</b>.</small>
+            </label>
+            <label>
+              <span>Ping</span>
+              <select id="pingSelect">
+                <option value="yes">Проверять</option>
+                <option value="no">Не проверять</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="portProfilePreview" class="profile-preview"></div>
+
+          <div class="run-row">
+            <button id="accessButton" type="button">Проверить доступность</button>
+            <button id="networkButton" type="button" class="secondary">Маршрут/DNS</button>
+            <button id="copyAccessReportButton" type="button" class="secondary">
+              Скопировать отчёт
+            </button>
+            <button id="exportAccessReportButton" type="button" class="secondary">
+              Экспорт .txt
+            </button>
+            <button id="clearAccessButton" type="button" class="secondary">Очистить</button>
+          </div>
+
+          <div id="accessProgress" class="progress-wrap" hidden>
+            <div class="progress-meta">
+              <span>Ping и порты</span>
+              <b id="accessProgressText">0%</b>
+            </div>
+            <div class="progress-track"><div id="accessProgressBar"></div></div>
+          </div>
+
+          <div id="accessQueue" class="queue"></div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Plasik · RTSP Probe</span>
+    </footer>
+
+    <dialog id="targetDialog">
+      <form method="dialog" class="dialog-card">
+        <div class="dialog-head">
+          <div>
+            <h2 id="dialogTitle">Добавить цель</h2>
+            <p id="dialogHint">Можно добавить одну цель или несколько строк сразу.</p>
+          </div>
+          <button id="dialogCloseButton" type="button" class="icon-button" aria-label="Закрыть">
+            ×
+          </button>
         </div>
-        <button id="helpCloseButton" type="button" class="icon-button" aria-label="Закрыть">×</button>
-      </div>
-      <div class="help-grid">
-        <article>
-          <h3>RTSP</h3>
-          <ul>
-            <li>Вставь RTSP-ссылку.</li>
-            <li>Сверь кодек с поддерживаемыми форматами плеера.</li>
-            <li>Кнопка “Кадр” делает один снимок через ffmpeg, если поток доступен.</li>
-          </ul>
-        </article>
-        <article>
-          <h3>Ping, порты и API path</h3>
-          <ul>
-            <li><b>API path</b> это часть URL после домена и порта. Например, в <code>http://192.0.2.5:8080/api/health</code> это <code>/api/health</code>.</li>
-            <li>Поле используется только для HTTP-портов: программа открывает этот путь и показывает код ответа. Если путь неизвестен, оставь <code>/</code>.</li>
-            <li>Профиль SIP проверяет TCP-порты 5060 и 5061. Регистрация, UDP и звонки не проверяются.</li>
-            <li>Ping всегда запускается локально с этого ПК системной командой Windows.</li>
-            <li>Проверка двухэтапная: основной замер и контрольный замер по 3 попытки.</li>
-            <li>Если ping не проходит, но TCP-порт открыт, устройство всё равно может быть доступно: ICMP могли запретить.</li>
-          </ul>
-        </article>
-        <article>
-          <h3>Route / DNS / VPN</h3>
-          <ul>
-            <li>Маршрут строится через системный tracert от текущего ПК.</li>
-            <li>Неполный traceroute не всегда означает проблему: хопы могут фильтровать ICMP.</li>
-            <li>Маршрут зависит от сетевого интерфейса и таблицы маршрутизации.</li>
-            <li>Для отчёта используй “Скопировать отчёт” или “Экспорт .txt”.</li>
-          </ul>
-        </article>
-        <article>
-          <h3>VLC</h3>
-          <ul>
-            <li>Кнопка “VLC” запускает установленный VLC напрямую, без Windows-ассоциации rtsp://.</li>
-            <li>Поиск идёт в portable-папке, Program Files, реестре, PATH и через переменную <code>VLC_PATH</code>.</li>
-            <li>Если VLC не найден, укажи путь через <code>VLC_PATH</code> или положи <code>vlc.exe</code> в папку <code>bin</code>.</li>
-          </ul>
-        </article>
-      </div>
-    </form>
-  </dialog>
 
-  <script src="app.js"></script>
-</body>
+        <label>
+          <span>Название для себя</span>
+          <input id="targetLabelInput" placeholder="Подъезд 1, вход" />
+        </label>
+
+        <label>
+          <span id="targetValueLabel">Адрес / ссылка</span>
+          <textarea id="targetValueInput" spellcheck="false" placeholder="192.0.2.10"></textarea>
+        </label>
+
+        <div class="dialog-actions">
+          <button id="dialogAddButton" type="button">Добавить</button>
+          <button id="dialogCancelButton" type="button" class="secondary">Отмена</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="helpDialog">
+      <form method="dialog" class="dialog-card help-card">
+        <div class="dialog-head">
+          <div>
+            <h2>Справка по RTSP Probe</h2>
+            <p>Коротко: что проверяет программа и как читать результат.</p>
+          </div>
+          <button id="helpCloseButton" type="button" class="icon-button" aria-label="Закрыть">
+            ×
+          </button>
+        </div>
+        <div class="help-grid">
+          <article>
+            <h3>RTSP</h3>
+            <ul>
+              <li>Вставь RTSP-ссылку.</li>
+              <li>Сверь кодек с поддерживаемыми форматами плеера.</li>
+              <li>Кнопка “Кадр” делает один снимок через ffmpeg, если поток доступен.</li>
+            </ul>
+          </article>
+          <article>
+            <h3>Ping, порты и API path</h3>
+            <ul>
+              <li>
+                <b>API path</b> это часть URL после домена и порта. Например, в
+                <code>http://192.0.2.5:8080/api/health</code> это <code>/api/health</code>.
+              </li>
+              <li>
+                Поле используется только для HTTP-портов: программа открывает этот путь и показывает
+                код ответа. Если путь неизвестен, оставь <code>/</code>.
+              </li>
+              <li>
+                Профиль SIP проверяет TCP-порты 5060 и 5061. Регистрация, UDP и звонки не
+                проверяются.
+              </li>
+              <li>Ping всегда запускается локально с этого ПК системной командой Windows.</li>
+              <li>Проверка двухэтапная: основной замер и контрольный замер по 3 попытки.</li>
+              <li>
+                Если ping не проходит, но TCP-порт открыт, устройство всё равно может быть доступно:
+                ICMP могли запретить.
+              </li>
+            </ul>
+          </article>
+          <article>
+            <h3>Route / DNS / VPN</h3>
+            <ul>
+              <li>Маршрут строится через системный tracert от текущего ПК.</li>
+              <li>Неполный traceroute не всегда означает проблему: хопы могут фильтровать ICMP.</li>
+              <li>Маршрут зависит от сетевого интерфейса и таблицы маршрутизации.</li>
+              <li>Для отчёта используй “Скопировать отчёт” или “Экспорт .txt”.</li>
+            </ul>
+          </article>
+          <article>
+            <h3>VLC</h3>
+            <ul>
+              <li>
+                Кнопка “VLC” запускает установленный VLC напрямую, без Windows-ассоциации rtsp://.
+              </li>
+              <li>
+                Поиск идёт в portable-папке, Program Files, реестре, PATH и через переменную
+                <code>VLC_PATH</code>.
+              </li>
+              <li>
+                Если VLC не найден, укажи путь через <code>VLC_PATH</code> или положи
+                <code>vlc.exe</code> в папку <code>bin</code>.
+              </li>
+            </ul>
+          </article>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
 </html>
