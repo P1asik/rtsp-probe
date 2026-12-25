@@ -2,6 +2,8 @@
 
 # RTSP Probe
 
+**Development period** · June–July 2026
+
 A Windows utility for checking whether an IP camera or video intercom panel is reachable and what video it delivers. The interface is in Russian and runs in a browser. A local Python server performs the checks.
 
 **Who it helps** · Property management engineers, CCTV installers and support teams investigating missing video or intercom faults.
